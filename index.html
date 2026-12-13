@@ -1,0 +1,535 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ORKAS PREDICTOR PRO</title>
+<style>
+:root{--green:#39ff14;--red:#ff3030;--bg:#030603;--panel:#080e08;--line:#17451b;--muted:#8ca58c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--green);font-family:Consolas,"Courier New",monospace}
+header{padding:22px 12px;text-align:center;background:#020402;border-bottom:1px solid var(--green);box-shadow:0 0 15px #123b12}
+.logo{font-size:35px;font-weight:bold;letter-spacing:4px;text-shadow:0 0 12px var(--green)}
+.logo span{color:var(--red)}
+header p{font-size:11px;color:#9ab99a}
+main{max-width:900px;margin:auto;padding:12px}
+.panel{background:var(--panel);border:1px solid var(--line);padding:14px;margin:12px 0;border-radius:3px;box-shadow:0 0 8px #071507}
+h3{color:var(--green);font-size:15px;margin-top:0}
+p,label{line-height:1.7}
+label{display:block;font-size:12px;color:var(--muted);margin-top:10px}
+input,select{width:100%;padding:12px;background:#020502;color:var(--green);border:1px solid #26752b;border-radius:2px;margin:6px 0;font-family:inherit}
+input:focus,select:focus{outline:1px solid var(--green);box-shadow:0 0 8px #1b751b}
+button{font-family:inherit;cursor:pointer;border:1px solid var(--green);padding:11px;background:#061006;color:var(--green);font-weight:bold;border-radius:2px}
+button:hover,button.active{background:var(--green);color:#001500;box-shadow:0 0 9px var(--green)}
+.primary{width:100%;margin:7px 0;background:#071407}
+.secondary{width:100%;margin:5px 0;border-color:#a1b3a1;color:#c4d8c4}
+.danger{width:100%;margin:5px 0;border-color:var(--red);color:var(--red)}
+.nav{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.nav button{font-size:12px;min-height:43px}
+.section{display:none}.section.active{display:block}
+.match,.resultbox{border:1px solid #205b23;background:#030803;padding:12px;margin:10px 0}
+.teams{text-align:center;font-size:16px;font-weight:bold;margin:10px}
+.green{color:var(--green)}.red{color:var(--red)}.muted{color:var(--muted)}
+.small{font-size:11px;color:var(--muted);line-height:1.8}
+.status{font-size:12px;line-height:1.8;margin:8px 0;white-space:pre-wrap}
+#status,#apiStatus,#oddsStatus{color:var(--green)}
+#error{color:var(--red);white-space:pre-wrap;font-size:12px}
+.pill{display:inline-block;border:1px solid #24672a;padding:6px;margin:4px;font-size:11px}
+table{width:100%;border-collapse:collapse;font-size:12px;margin:12px 0}
+td,th{border:1px solid #28612b;padding:8px;text-align:center}
+th{background:#0b1b0b;color:var(--green)}
+hr{border:0;border-top:1px solid var(--line);margin:15px 0}
+.terminal{color:var(--green);background:#010301;border:1px solid #194c1c;padding:10px;font-size:12px;line-height:1.8;white-space:pre-wrap}
+footer{text-align:center;padding:22px;color:#567456;font-size:10px}
+a{color:var(--green)}
+@media(max-width:450px){.nav{grid-template-columns:repeat(2,1fr)}td,th{padding:5px;font-size:10px}.logo{font-size:29px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">ORKAS<span>_</span></div>
+ <h2 style="font-size:17px;margin:5px">PREDICTOR PRO</h2>
+ <p>ROOT@ORKAS:~# SPORTS_ANALYSIS_SYSTEM</p>
+</header>
+
+<main>
+<div class="panel">
+ <div class="terminal">root@orkas:~# system_status
+[+] ORKAS ENGINE ........ READY
+[+] SPORTS MODULE ....... LOADED
+[+] COMPARISON MODULE ... READY
+[!] API STATUS .......... WAITING FOR CONNECTION</div>
+ <br>
+ <div class="nav">
+  <button class="active" onclick="showSection('matches',this)">[01] المباريات</button>
+  <button onclick="showSection('analysis',this)">[02] التحليل</button>
+  <button onclick="showSection('market',this)">[03] السوق</button>
+  <button onclick="showSection('compare',this)">[04] المقارنة</button>
+  <button onclick="showSection('xbet',this)">[05] 1xBet</button>
+  <button onclick="showSection('settings',this)">[06] الإعدادات</button>
+  <button onclick="showSection('about',this)">[07] حول ORKAS</button>
+ </div>
+</div>
+
+<section id="matches" class="section active">
+ <div class="panel">
+  <h3>root@orkas:~# match_scanner</h3>
+  <label>SELECT SPORT</label>
+  <select id="sport">
+   <option value="football">FOOTBALL / كرة القدم</option>
+   <option value="basketball">BASKETBALL / كرة السلة</option>
+   <option value="hockey">HOCKEY / الهوكي</option>
+   <option value="volleyball">VOLLEYBALL / الكرة الطائرة</option>
+   <option value="baseball">BASEBALL / البيسبول</option>
+  </select>
+  <label>SELECT DATE</label>
+  <input type="date" id="matchDate">
+  <button class="primary" onclick="loadMatches()">[ RUN ] جلب المباريات</button>
+  <div id="status" class="status">[ WAITING ] في انتظار الأمر...</div>
+  <div id="error"></div>
+ </div>
+ <div class="panel">
+  <h3>root@orkas:~# match_list</h3>
+  <div id="matchesList" class="small">لا توجد نتائج بعد.</div>
+ </div>
+</section>
+
+<section id="analysis" class="section">
+ <div class="panel">
+  <h3>root@orkas:~# prediction_engine</h3>
+  <div id="analysisResult" class="small">اختر مباراة واضغط تحليل المباراة.</div>
+ </div>
+</section>
+
+<section id="market" class="section">
+ <div class="panel">
+  <h3>root@orkas:~# market_scanner</h3>
+  <div id="marketResult" class="small">لم يتم جلب أسعار السوق بعد.</div>
+  <hr>
+  <p>عدد المراهنين: <span class="red">NOT AVAILABLE</span></p>
+  <p>نسبة الأموال: <span class="red">NOT AVAILABLE</span></p>
+  <p class="small">لن يعرض ORKAS هذه البيانات إلا إذا وفرها مزود البيانات بشكل صريح.</p>
+ </div>
+</section>
+
+<section id="compare" class="section">
+ <div class="panel">
+  <h3>root@orkas:~# compare --sources</h3>
+  <div class="terminal">SOURCE_01 = API-SPORTS
+SOURCE_02 = ODDSPAPI / 1XBET
+MODE = PROBABILITY_COMPARISON</div>
+  <div id="compareResult" class="small">اختر مباراة، ثم حمّل توقعات API-Sports وأسعار السوق.</div>
+  <button class="primary" onclick="runComparison()">[ EXECUTE ] تحديث المقارنة</button>
+ </div>
+</section>
+
+<section id="xbet" class="section">
+ <div class="panel">
+  <h3>root@orkas:~# open --1xbet</h3>
+  <p class="small">فتح موقع 1xBet لا يتطلب إدخال حسابك في ORKAS.</p>
+  <button class="primary" onclick="window.open('https://1xbet.com','_blank')">فتح الموقع الرسمي</button>
+  <p class="small">الأسعار تأتي من OddsPapi إذا كانت متوفرة، وليس من حسابك الشخصي.</p>
+ </div>
+</section>
+
+<section id="settings" class="section">
+ <div class="panel">
+  <h3>root@orkas:~# configure --api-sports</h3>
+  <label>API-SPORTS KEY</label>
+  <input id="apiKey" type="password" placeholder="Paste API-Sports key">
+  <button class="primary" onclick="saveSportsKey()">[ SAVE ] حفظ المفتاح</button>
+  <button class="danger" onclick="removeSportsKey()">[ DELETE ] مسح المفتاح</button>
+  <div id="apiStatus" class="status"></div>
+ </div>
+ <div class="panel">
+  <h3>root@orkas:~# configure --oddspapi</h3>
+  <label>ODDSPAPI KEY</label>
+  <input id="oddsKey" type="password" placeholder="Paste OddsPapi key">
+  <button class="primary" onclick="saveOddsKey()">[ SAVE ] حفظ المفتاح</button>
+  <button class="secondary" onclick="testOddsKey()">[ TEST ] اختبار الاتصال</button>
+  <button class="danger" onclick="removeOddsKey()">[ DELETE ] مسح المفتاح</button>
+  <div id="oddsStatus" class="status"></div>
+  <hr>
+  <p class="small">المفاتيح تحفظ محلياً في متصفحك. لا تضعها داخل الكود أو في GitHub. هذا التخزين ليس حماية كاملة، والأفضل استخدام خادم وسيط لحماية المفاتيح عند نشر التطبيق.</p>
+ </div>
+</section>
+
+<section id="about" class="section">
+ <div class="panel">
+  <h3>root@orkas:~# about</h3>
+  <div class="terminal">ORKAS PREDICTOR PRO
+VERSION: 2.0
+SPORTS: FOOTBALL / BASKETBALL
+        HOCKEY / VOLLEYBALL / BASEBALL
+DATA: API-SPORTS + ODDSPAPI
+THEME: LINUX TERMINAL GREEN / RED</div>
+  <p class="small">منصة تحليل ومقارنة بيانات رياضية. التوقعات احتمالات وليست ضماناً للفوز أو الربح.</p>
+ </div>
+</section>
+
+<footer>ORKAS PREDICTOR PRO // SYSTEM TERMINAL</footer>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+
+const API={
+ football:"https://v3.football.api-sports.io",
+ basketball:"https://v1.basketball.api-sports.io",
+ hockey:"https://v1.hockey.api-sports.io",
+ volleyball:"https://v1.volleyball.api-sports.io",
+ baseball:"https://v1.baseball.api-sports.io"
+};
+const ODDS_BASE="https://api.oddspapi.io/v4";
+
+let selectedGame=null;
+let currentSport="football";
+let currentPrediction=null;
+let bookmakerSlug="";
+let oddsFixtures=[];
+let selectedOddsFixture=null;
+let marketOutcomes=[];
+let currentOddsData=null;
+
+function showSection(id,btn){
+ document.querySelectorAll(".section").forEach(x=>x.classList.remove("active"));
+ document.querySelectorAll(".nav button").forEach(x=>x.classList.remove("active"));
+ $(id).classList.add("active");
+ if(btn)btn.classList.add("active");
+}
+function openSection(id){
+ const b=[...document.querySelectorAll(".nav button")]
+ .find(x=>x.getAttribute("onclick")?.includes("'"+id+"'"));
+ showSection(id,b);
+}
+function localDate(){
+ const d=new Date();
+ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+$("matchDate").value=localDate();
+$("apiKey").value=localStorage.getItem("orkas_key")||"";
+$("oddsKey").value=localStorage.getItem("orkas_oddspapi_key")||"";
+
+function safe(v){
+ if(v===undefined||v===null||v==="")return "غير متاحة";
+ return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function saveSportsKey(){
+ const k=$("apiKey").value.trim();
+ if(!k){$("apiStatus").textContent="[ERROR] أدخل المفتاح أولاً.";return}
+ localStorage.setItem("orkas_key",k);
+ $("apiStatus").textContent="[OK] تم حفظ API-Sports محلياً.";
+}
+function removeSportsKey(){
+ localStorage.removeItem("orkas_key");$("apiKey").value="";
+ $("apiStatus").textContent="[OK] تم مسح المفتاح.";
+}
+function saveOddsKey(){
+ const k=$("oddsKey").value.trim();
+ if(!k){$("oddsStatus").textContent="[ERROR] أدخل المفتاح أولاً.";return}
+ localStorage.setItem("orkas_oddspapi_key",k);
+ $("oddsStatus").textContent="[OK] تم حفظ OddsPapi محلياً.";
+}
+function removeOddsKey(){
+ localStorage.removeItem("orkas_oddspapi_key");$("oddsKey").value="";
+ $("oddsStatus").textContent="[OK] تم مسح المفتاح.";
+}
+
+async function apiRequest(sport,path){
+ const key=localStorage.getItem("orkas_key");
+ if(!key)throw new Error("أدخل مفتاح API-Sports من الإعدادات.");
+ const res=await fetch(API[sport]+path,{headers:{"x-apisports-key":key}});
+ if(!res.ok)throw new Error("API-Sports HTTP "+res.status);
+ const json=await res.json();
+ if(json.errors&&Object.keys(json.errors).length)throw new Error(JSON.stringify(json.errors));
+ return json.response||[];
+}
+async function oddsRequest(path,params={}){
+ const key=localStorage.getItem("orkas_oddspapi_key");
+ if(!key)throw new Error("أدخل مفتاح OddsPapi من الإعدادات.");
+ const url=new URL(ODDS_BASE+path);
+ Object.entries({...params,apiKey:key}).forEach(([k,v])=>url.searchParams.set(k,v));
+ const res=await fetch(url);
+ let json;
+ try{json=await res.json()}catch(e){throw new Error("استجابة OddsPapi غير مفهومة")}
+ if(!res.ok)throw new Error(json.message||json.error||"OddsPapi HTTP "+res.status);
+ if(json.error)throw new Error(json.message||json.error);
+ return json;
+}
+async function testOddsKey(){
+ $("oddsStatus").textContent="[RUNNING] اختبار الاتصال...";
+ try{
+  await oddsRequest("/sports");
+  $("oddsStatus").textContent="[OK] تم الاتصال بـ OddsPapi.";
+ }catch(e){$("oddsStatus").textContent="[ERROR] "+e.message}
+}
+function getTeams(g){
+ return {home:g.teams?.home||g.home||{},away:g.teams?.away||g.away||{}};
+}
+function teamName(t){return t?.name||"غير معروف"}
+function gameDate(g){return g.fixture?.date||g.game?.date||g.date||""}
+function gameId(g){return g.fixture?.id||g.game?.id||g.id}
+function renderMatch(g,sport){
+ const t=getTeams(g);
+ const card=document.createElement("div");card.className="match";
+ const names=document.createElement("div");names.className="teams";
+ names.textContent=teamName(t.home)+" VS "+teamName(t.away);
+ card.appendChild(names);
+ const date=document.createElement("p");date.className="small";
+ date.textContent="DATE: "+(gameDate(g)||"UNKNOWN");card.appendChild(date);
+ const league=document.createElement("p");league.className="small";
+ league.textContent="LEAGUE: "+(g.league?.name||"UNKNOWN");card.appendChild(league);
+ const a=document.createElement("button");a.className="primary";
+ a.textContent="[ ANALYZE ] تحليل المباراة";a.onclick=()=>analyze(g,sport);card.appendChild(a);
+ const b=document.createElement("button");b.className="secondary";
+ b.textContent="[ ODDS ] أسعار 1xBet والمقارنة";b.onclick=()=>loadOddsForGame(g,sport);card.appendChild(b);
+ return card;
+}
+async function loadMatches(){
+ $("matchesList").innerHTML="";$("error").textContent="";
+ $("status").textContent="[RUNNING] جاري جلب المباريات...";
+ currentSport=$("sport").value;
+ selectedGame=null;currentPrediction=null;selectedOddsFixture=null;
+ currentOddsData=null;marketOutcomes=[];
+ const date=$("matchDate").value;
+ try{
+  const path=currentSport==="football"
+   ?"/fixtures?date="+encodeURIComponent(date)+"&timezone=Africa/Casablanca"
+   :"/games?date="+encodeURIComponent(date);
+  const games=await apiRequest(currentSport,path);
+  if(!games.length){$("status").textContent="[INFO] لا توجد مباريات لهذا التاريخ.";return}
+  games.forEach(g=>$("matchesList").appendChild(renderMatch(g,currentSport)));
+  $("status").textContent="[OK] تم العثور على "+games.length+" مباراة.";
+ }catch(e){$("status").textContent="";$("error").textContent="[ERROR] "+e.message}
+}
+function parsePercent(v){
+ if(v===undefined||v===null)return null;
+ const n=parseFloat(String(v).replace("%","").replace(",","."));
+ return Number.isFinite(n)?n:null;
+}
+async function analyze(g,sport){
+ selectedGame=g;currentSport=sport;currentPrediction=null;
+ $("analysisResult").textContent="[RUNNING] جاري تحليل المباراة...";
+ openSection("analysis");
+ if(sport!=="football"){
+  $("analysisResult").innerHTML="<p class='red'>[INFO] لا توجد توقعات فوز موثقة مفعلة لهذه الرياضة في هذا الإصدار.</p><p class='small'>لن نخترع نسباً غير موجودة.</p>";
+  return;
+ }
+ const id=gameId(g);
+ if(!id){$("analysisResult").textContent="[ERROR] معرف المباراة غير موجود.";return}
+ try{
+  const results=await apiRequest("football","/predictions?fixture="+id);
+  if(!results.length){$("analysisResult").textContent="[INFO] لا توجد توقعات متاحة.";return}
+  const p=results[0],pred=p.predictions||{},percent=pred.percent||{},teams=p.teams||{};
+  currentPrediction={
+   home:parsePercent(percent.home),draw:parsePercent(percent.draw),away:parsePercent(percent.away),
+   winner:pred.winner?.name||"غير محدد",
+   homeName:teams.home?.name||teamName(getTeams(g).home),
+   awayName:teams.away?.name||teamName(getTeams(g).away)
+  };
+  $("analysisResult").innerHTML=
+   "<div class='resultbox'><div class='teams'>"+safe(currentPrediction.homeName)+" VS "+safe(currentPrediction.awayName)+"</div>"+
+   "<h3>[ API-SPORTS ] المرشح: "+safe(currentPrediction.winner)+"</h3>"+
+   "<p>HOME: <b class='green'>"+safe(percent.home)+"</b></p>"+
+   "<p>DRAW: <b class='green'>"+safe(percent.draw)+"</b></p>"+
+   "<p>AWAY: <b class='green'>"+safe(percent.away)+"</b></p>"+
+   "<p class='small'>"+safe(pred.advice||"لا توجد نصيحة إضافية")+"</p></div>";
+ }catch(e){$("analysisResult").textContent="[ERROR] "+e.message}
+}
+function normalizeName(s){
+ return String(s||"").toLowerCase().normalize("NFD")
+ .replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9\u0600-\u06ff]/g,"");
+}
+function fixtureTeams(f){
+ return {
+  home:f.participant1Name||f.homeName||f.home?.name||f.home||"",
+  away:f.participant2Name||f.awayName||f.away?.name||f.away||"",
+  date:f.startTime||f.start_time||f.date||""
+ };
+}
+function findMatchingFixture(game,list){
+ const t=getTeams(game),home=normalizeName(teamName(t.home)),away=normalizeName(teamName(t.away));
+ let best=null,bestScore=Infinity;
+ for(const f of list){
+  const ft=fixtureTeams(f),h=normalizeName(ft.home),a=normalizeName(ft.away);
+  if(!((h===home&&a===away)||(h===away&&a===home)))continue;
+  const diff=Math.abs(new Date(gameDate(game)).getTime()-new Date(ft.date).getTime())/60000;
+  if(diff<bestScore){best=f;bestScore=diff}
+ }
+ return best&&bestScore<=1440?best:null;
+}
+async function getOddsSportId(sport){
+ const aliases={
+  football:["football","soccer"],
+  basketball:["basketball"],
+  hockey:["hockey","ice-hockey"],
+  volleyball:["volleyball"],
+  baseball:["baseball"]
+ };
+ const data=await oddsRequest("/sports");
+ const list=Array.isArray(data)?data:(data.sports||[]);
+ const names=aliases[sport]||[sport];
+ const found=list.find(x=>{
+  const slug=String(x.slug||"").toLowerCase();
+  const name=String(x.sportName||x.name||"").toLowerCase();
+  return names.some(n=>slug===n||name===n);
+ });
+ if(!found)throw new Error("الرياضة غير موجودة في OddsPapi.");
+ return found.sportId??found.id;
+}
+async function getBookmaker(){
+ const data=await oddsRequest("/bookmakers");
+ const list=Array.isArray(data)?data:(data.bookmakers||[]);
+ const found=list.find(x=>normalizeName((x.slug||"")+" "+(x.bookmakerName||x.name||"")).includes("1xbet"));
+ if(!found)throw new Error("لم يتم العثور على 1xBet في قائمة الشركات.");
+ return found.slug;
+}
+async function loadOddsForGame(game,sport){
+ selectedGame=game;currentSport=sport;
+ $("marketResult").textContent="[RUNNING] البحث عن المباراة في OddsPapi...";
+ openSection("market");
+ try{
+  const sportId=await getOddsSportId(sport);
+  bookmakerSlug=await getBookmaker();
+  const d=$("matchDate").value;
+  const from=new Date(d+"T00:00:00Z"),to=new Date(from.getTime()+86400000);
+  const data=await oddsRequest("/fixtures",{
+   sportId,from:from.toISOString(),to:to.toISOString(),
+   statusId:0,hasOdds:"true",bookmakers:bookmakerSlug
+  });
+  oddsFixtures=Array.isArray(data)?data:(data.fixtures||[]);
+  const match=findMatchingFixture(game,oddsFixtures);
+  if(!match){
+   selectedOddsFixture=null;marketOutcomes=[];
+   $("marketResult").innerHTML="<p class='red'>[NOT FOUND] لم يتم العثور على مباراة مطابقة في OddsPapi.</p><p class='small'>قد تختلف التغطية أو أسماء الفرق أو توقيت المباراة. لم نستخدم معرّف API-Sports كأنه معرّف OddsPapi.</p>";
+   return;
+  }
+  selectedOddsFixture=match;
+  await fetchOdds(match);
+ }catch(e){$("marketResult").textContent="[ERROR] "+e.message}
+}
+async function fetchOdds(fixture){
+ const id=fixture.fixtureId||fixture.id;
+ if(!id)throw new Error("OddsPapi fixtureId غير متوفر.");
+ $("marketResult").textContent="[RUNNING] جلب أسعار 1xBet...";
+ const data=await oddsRequest("/odds",{fixtureId:id,bookmakers:bookmakerSlug});
+ currentOddsData=data;
+ marketOutcomes=extractOutcomes(data);
+ if(!marketOutcomes.length){
+  $("marketResult").innerHTML="<p class='red'>[INFO] لم يتم العثور على أسعار قابلة للعرض.</p>";
+  return;
+ }
+ renderMarket();
+}
+function extractOutcomes(data){
+ const out=[],seen=new Set();
+ function walk(node,market){
+  if(!node)return;
+  if(Array.isArray(node)){node.forEach(x=>walk(x,market));return}
+  if(typeof node!=="object")return;
+  const price=Number(node.price??node.odds??node.decimalOdds);
+  const name=node.outcomeName||node.playerName||node.participantName||node.selectionName||node.name||node.label;
+  if(name&&Number.isFinite(price)&&price>1){
+   const item={name:String(name),price,market:String(node.marketName||node.market||market||"السوق")};
+   const key=item.market+"|"+item.name+"|"+item.price;
+   if(!seen.has(key)){seen.add(key);out.push(item)}
+  }
+  for(const [k,v] of Object.entries(node)){
+   if(v&&typeof v==="object")walk(v,node.marketName||node.market||node.name||market||k);
+  }
+ }
+ walk(data,"");
+ return out;
+}
+function groupMarket(){
+ const groups={};
+ marketOutcomes.forEach(x=>(groups[x.market||"السوق"]??=[]).push(x));
+ return groups;
+}
+function marketProbabilities(items){
+ if(!items||items.length<2)return null;
+ const inv=items.map(x=>1/x.price),sum=inv.reduce((a,b)=>a+b,0);
+ if(!sum)return null;
+ return items.map((x,i)=>({name:x.name,price:x.price,prob:inv[i]/sum*100}));
+}
+function renderMarket(){
+ let html="<h3>[ ODDS ] أسعار 1xBet المتاحة</h3>";
+ for(const [market,items] of Object.entries(groupMarket())){
+  html+="<div class='resultbox'><b>"+safe(market)+"</b><br>";
+  items.forEach(x=>html+="<span class='pill'>"+safe(x.name)+" : <b class='green'>"+x.price+"</b></span>");
+  const probs=marketProbabilities(items);
+  if(probs){
+   html+="<p class='small'>احتمالات السوق بعد إزالة الهامش التقريبي:</p>";
+   probs.forEach(x=>html+="<p>"+safe(x.name)+" — <b class='green'>"+x.prob.toFixed(1)+"%</b></p>");
+  }
+  html+="</div>";
+ }
+ html+="<p class='small'>المصدر: OddsPapi / "+safe(bookmakerSlug)+". الأسعار لا تكشف عدد المراهنين أو الأموال.</p>";
+ $("marketResult").innerHTML=html;
+}
+function findProbability(items,name){
+ const target=normalizeName(name);
+ const exact=items.find(x=>normalizeName(x.name)===target);
+ if(exact)return exact.prob;
+ const partial=items.find(x=>{
+  const n=normalizeName(x.name);
+  return n&&target&&(n.includes(target)||target.includes(n));
+ });
+ return partial?partial.prob:null;
+}
+function runComparison(){
+ if(!selectedGame){$("compareResult").textContent="[ERROR] اختر مباراة أولاً.";return}
+ if(currentSport!=="football"){
+  $("compareResult").innerHTML="<p class='red'>المقارنة مع توقعات API-Sports متاحة حالياً لكرة القدم فقط.</p>";
+  return;
+ }
+ if(!currentPrediction){
+  $("compareResult").innerHTML="<p class='red'>حمّل توقعات API-Sports أولاً من قسم التحليل.</p>";
+  return;
+ }
+ if(!marketOutcomes.length){
+  $("compareResult").innerHTML="<p class='red'>حمّل أسعار 1xBet أولاً من قسم السوق.</p>";
+  return;
+ }
+ let chosen=null;
+ for(const [market,items] of Object.entries(groupMarket())){
+  const probs=marketProbabilities(items);
+  if(!probs)continue;
+  if(findProbability(probs,currentPrediction.homeName)!==null&&findProbability(probs,currentPrediction.awayName)!==null){
+   chosen={market,items:probs};break;
+  }
+ }
+ if(!chosen){
+  $("compareResult").innerHTML="<p class='red'>لم يتم العثور على سوق مطابق لأسماء الفريقين. لم نخمن المطابقة.</p>";
+  return;
+ }
+ const p=currentPrediction;
+ const home=findProbability(chosen.items,p.homeName);
+ const away=findProbability(chosen.items,p.awayName);
+ const draw=chosen.items.find(x=>["draw","tie"].includes(normalizeName(x.name)));
+ const rows=[
+  {name:p.homeName,api:p.home,market:home},
+  {name:"التعادل",api:p.draw,market:draw?draw.prob:null},
+  {name:p.awayName,api:p.away,market:away}
+ ];
+ let html="<div class='resultbox'><h3>[ COMPARISON REPORT ]</h3><p>"+safe(p.homeName)+" VS "+safe(p.awayName)+"</p><p class='small'>Market: "+safe(chosen.market)+"</p>";
+ html+="<table><tr><th>النتيجة</th><th>API-Sports</th><th>1xBet</th><th>الفارق</th></tr>";
+ rows.forEach(r=>{
+  const diff=r.api!==null&&r.market!==null?r.api-r.market:null;
+  html+="<tr><td>"+safe(r.name)+"</td><td>"+(r.api===null?"—":r.api.toFixed(1)+"%")+"</td><td>"+(r.market===null?"—":r.market.toFixed(1)+"%")+"</td><td>"+(diff===null?"—":(diff>0?"+":"")+diff.toFixed(1))+"</td></tr>";
+ });
+ html+="</table>";
+ const marketWinner=rows.filter(x=>x.market!==null).sort((a,b)=>b.market-a.market)[0];
+ if(marketWinner){
+  const same=normalizeName(p.winner)===normalizeName(marketWinner.name);
+  html+="<p>API-Sports PICK: <b class='green'>"+safe(p.winner)+"</b></p>";
+  html+="<p>MARKET PICK: <b class='green'>"+safe(marketWinner.name)+"</b></p>";
+  html+=same?"<p class='green'>[ MATCH ] المصدران متفقان على المرشح.</p>":"<p class='red'>[ MISMATCH ] المصدران مختلفان.</p>";
+ }
+ html+="<p class='small'>الفارق بالنقاط المئوية. احتمالات السوق مستنتجة من الأسعار بعد إزالة الهامش، وليست ضماناً للنتيجة أو الربح.</p></div>";
+ $("compareResult").innerHTML=html;
+}
+</script>
+</body>
+</html>
